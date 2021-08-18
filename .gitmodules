@@ -1,0 +1,6 @@
+[submodule "nsjail"]
+	path = nsjail
+	url = git@github.com:google/nsjail.git
+[submodule "CTFd"]
+	path = CTFd
+	url = git@github.com:CTFd/CTFd.git

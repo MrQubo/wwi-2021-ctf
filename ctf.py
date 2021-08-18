@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+# Python: >=3.8, <4.0
+
+from copy import deepcopy
+import functools
+import logging
+import os
+from pathlib import Path
+import sys
+
+import click
+
+
+loglevel = os.environ.get('CTF_LOGLEVEL', 'WARNING')
+logging.basicConfig(level=loglevel)
+try:
+    from loguru import logger
+    logger.remove(0)
+    logger.add(sys.stderr, level=loglevel)
+except ImportError:
+    pass
+
+
+source_dir = Path(__file__).resolve().parent
+
+
+def read_yaml(filename):
+    import yaml
+
+    with open(filename, 'r') as f:
+        return yaml.safe_load(f)
+
+def write_yaml(obj, filename):
+    import yaml
+
+    with open(filename, 'w') as f:
+        return yaml.dump(obj, f)
+
+
+@functools.lru_cache(maxsize=None)
+def get_config(*, local=True):
+    if local:
+        filename = source_dir / 'config.yml'
+    else:
+        filename = source_dir / 'config.prod.yml'
+
+    return read_yaml(filename)
+
+@functools.lru_cache(maxsize=None)
+def get_tasks_config():
+    return read_yaml(source_dir / 'tasks/tasks.yml')
+
+@functools.lru_cache(maxsize=None)
+def get_task_config_from_name(name):
+    return read_yaml(source_dir / 'tasks' / name / 'task.yml')
+
+
+def ensure_ctfd_submodule():
+    from subprocess import check_call
+
+    check_call(['git', 'submodule', 'update', 'CTFd/'], cwd=source_dir)
+
+def ensure_nsjail_submodule():
+    from subprocess import check_call
+
+    check_call(['git', 'submodule', 'update', 'nsjail/'], cwd=source_dir)
+
+def ensure_nsjail_image():
+    ensure_nsjail_submodule()
+
+    docker_compose().up(
+        no_start=True,
+        always_recreate_deps=True,
+    ).call('nsjail')
+
+
+def service_relocate_build_path(service, base_dir):
+    if 'build' in service:
+        if not isinstance(service['build'], str):
+            raise NotImplementedError
+        service['build'] = str(base_dir / service['build'])
+
+def service_relocate_volumes_path(service, base_dir):
+    volumes = service.get('volumes', [])
+    for idx, volume in enumerate(volumes):
+        if not isinstance(volume, str):
+            raise NotImplementedError
+        parts = volume.split(':')
+        if len(parts) not in [1, 2, 3]:
+            raise NotImplementedError
+        if len(parts) == 1:
+            continue
+        if len(parts[0]) <= 0:
+            raise NotImplementedError
+        if parts[0][0] != '.':
+            continue
+        parts[0] = str(base_dir / parts[0])
+        volume = ':'.join(parts)
+        volumes[idx] = volume
+
+def service_relocate_paths(service, base_dir):
+    service_relocate_build_path(service, base_dir)
+    service_relocate_volumes_path(service, base_dir)
+
+def make_service_from_task_dir(path, *, local=True):
+    name = path.name
+    compose = get_task_config_from_name(name)['compose']
+    task_ports = get_tasks_config()['ports'][name]
+    ports = compose['ports']
+    service = deepcopy(compose['service'])
+    host = get_config(local=local)['host']
+
+    assert len(task_ports) == len(ports)
+    ports = [
+        f'{host}:{task_port}:{port}'
+        for task_port, port in zip(task_ports, ports)
+    ]
+
+    if 'ports' not in service:
+        service['ports'] = []
+    service['ports'] += ports
+
+    service_relocate_paths(service, source_dir / 'tasks' / name)
+
+    return service
+
+class Cannot_Start_Docker_Exception(Exception):
+    pass
+
+def is_docker_running():
+    from subprocess import call, DEVNULL
+
+    ret = call(['docker', 'info'], stdout=DEVNULL, stderr=DEVNULL)
+    assert ret in [0, 1]
+    return ret == 0
+
+def ensure_docker_is_running():
+    from subprocess import check_call
+
+    if is_docker_running():
+        return
+
+    click.confirm(
+        '\n'.join([
+            "Docker daemon isn't running. Do you want to start it?",
+            '(Polkit might ask you for password)',
+            '`systemctl start docker`',
+        ]),
+        default=True,
+        abort=True,
+        err=True,
+    )
+
+    check_call(['systemctl', 'start', 'docker'])
+
+def compose_yml_filename(*, local=True):
+    if local:
+        return source_dir / '.generated/docker-compose.local.yml'
+    else:
+        return source_dir / '.generated/docker-compose.prod.yml'
+
+def create_compose_yml(filename, *, local=True):
+    compose = deepcopy(get_config(local=local)['compose'])
+    services = compose['services']
+
+    for service in services.values():
+        service_relocate_paths(service, source_dir)
+
+    for path in (source_dir / 'tasks').iterdir():
+        if not (path / 'task.yml').exists():
+            continue
+        name = path.name
+        services[name] = make_service_from_task_dir(path, local=local)
+
+    write_yaml(compose, filename)
+
+def ensure_compose_yml(*, local=True):
+    yml = compose_yml_filename(local=local)
+    yml.parent.mkdir(parents=True, exist_ok=True)
+    create_compose_yml(yml, local=local)
+
+@functools.lru_cache(maxsize=None)
+def docker_compose():
+    from docker_composer import DockerCompose
+
+    ensure_compose_yml(local=True)
+    file = [str(compose_yml_filename(local=True))]
+    if production:
+        ensure_compose_yml(local=False)
+        file += [str(compose_yml_filename(local=False))]
+
+    ensure_docker_is_running()
+    return DockerCompose(file=file, project_name='ctf')
+
+
+def _services_up_common(services):
+    docker_compose().up(
+        detach=True,
+        build=True,
+        always_recreate_deps=True,
+    ).call(*services)
+
+def services_up(services, **kwargs):
+    assert len(services) > 0, services
+
+    if 'ctfd' in services or 'nginx' in services:
+        ensure_ctfd_submodule()
+
+    # Check if one of services needs nsjail.
+    for service in services:
+        dockerfile = source_dir / 'tasks' / service / 'Dockerfile'
+        if not dockerfile.exists():
+            continue
+        if b'ctf_nsjail' in dockerfile.read_bytes():
+            ensure_nsjail_image()
+            break
+
+    _services_up_common(services, **kwargs)
+
+def services_up_ctfd_and_tasks(**kwargs):
+    ensure_ctfd_submodule()
+    ensure_nsjail_image()
+
+    _services_up_common(get_tasks_config()['ctfd'], **kwargs)
+
+
+def _services_stop_common(services):
+    docker_compose().stop().call(*services)
+
+def services_stop(services, **kwargs):
+    assert len(services) > 0, services
+
+    _services_stop_common(service, **kwargs)
+
+def services_stop_all(**kwargs):
+    _services_stop_common([], **kwargs)
+
+
+def _services_logs_common(services, follow=False, tail_all=False):
+    docker_compose().logs(
+        timestamps=True,
+        follow=follow,
+        **({'tail': 'all'} if tail_all else {}),
+    ).call(*services)
+
+def services_logs(services, **kwargs):
+    assert len(services) > 0, services
+
+    _services_logs_common(services, **kwargs)
+
+def services_logs_all(**kwargs):
+    _services_logs_common([], **kwargs)
+
+
+@click.group()
+@click.option(
+    '--prod/--local',
+    envvar='CTF_PROD',
+    default=False,
+    hidden=True,
+)
+def cli(*, prod):
+    global production
+    production = prod
+
+@cli.command()
+# TODO: Service name shell completions.
+@click.argument('service', nargs=-1)
+def up(*, service, **kwargs):
+    services = service
+
+    if len(services) > 0:
+        services_up(services, **kwargs)
+    else:
+        if not production:
+            click.confirm(
+                'Are you sure you want to up all services?',
+                default=False,
+                abort=True,
+                err=True,
+            )
+        services_up_ctfd_and_tasks(**kwargs)
+
+@cli.command()
+@click.argument('service', nargs=-1)
+def stop(*, service, **kwargs):
+    services = service
+
+    if len(services) > 0:
+        services_stop(services, **kwargs)
+    else:
+        services_stop_all(**kwargs)
+
+@cli.command()
+@click.argument('service', nargs=-1)
+@click.option('--follow/--no-follow', default=False)
+@click.option('--all/--no-all', 'tail_all', default=False)
+def logs(*, service, **kwargs):
+    services = service
+
+    if len(services) > 0:
+        services_logs(services, **kwargs)
+    else:
+        services_logs_all(**kwargs)
+
+@cli.command()
+def ps():
+    docker_compose().ps().call()
+
+@cli.command()
+def prune():
+    docker_compose().down(
+        remove_orphans=True,
+        volumes=True,
+        rmi='all',
+    ).call()
+
+@cli.command(
+    'docker-compose',
+    add_help_option=False,
+    context_settings={'ignore_unknown_options': True},
+)
+@click.argument('args', nargs=-1)
+def cli_docker_compose(*, args):
+    docker_compose().call(*args)
+
+if __name__ == '__main__':
+    cli()
