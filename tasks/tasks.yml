@@ -1,3 +1,6 @@
-ctfd: []
+ctfd:
+  - flag-math
 
 ports:
+  flag-math:
+    - 1337
