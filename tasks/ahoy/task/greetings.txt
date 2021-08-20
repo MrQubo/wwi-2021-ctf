@@ -1,0 +1,22 @@
+1 French Bonjour
+2 Spanish Hola
+3 Russian Zdravstvuyte
+4 Chinese Nǐn hǎo
+5 Italian Salve
+6 Japanese Konnichiwa
+7 German Guten Tag
+8 Portuguese Olá
+9 Korean Anyoung haseyo
+10 Arabic Asalaam alaikum (Peace be upon you)
+11 Danish Goddag
+12 Pirate wwictf{Aaaarrrrgggghhhh!Shiver_me_timbers!_60d9383f27bd0bd5ded26a7db1e24d28}
+13 Swahili Shikamoo
+14 Dutch Goedendag
+15 Greek Yassas
+16 Polish Dzień dobry
+17 Indonesian Selamat siang
+18 Hindi Namaste, Namaskar
+19 Turkish Merhaba
+20 Hebrew Shalom
+21 Swedish God dag
+22 Norwegian God dag
