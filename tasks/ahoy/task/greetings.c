@@ -211,8 +211,6 @@ int main() {
     // use fgets and be safe.
     fgets(choices.name, 0x100, stdin);
 
-    printf("%d\n", choices.choosen_lang);
-
     size_t no_of_bytes = read(choices.choosen_lang, greeting, 100);
     greeting[no_of_bytes] = '\0';
 
