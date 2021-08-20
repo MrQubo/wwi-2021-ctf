@@ -1,0 +1,3 @@
+Description is a hint that solution has something to do with odd and even values of bytes
+in the pgm picture provided. Indeed after changing each byte to its remainder when divided by two,
+and changing zeros to 255 the flag is revealed.
