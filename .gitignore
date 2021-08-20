@@ -1,5 +1,4 @@
-/config.prod.yml
-/env.prod.bash
+/nginx/ssl/
 .generated
 
 

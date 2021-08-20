@@ -1,0 +1,33 @@
+compose:
+  version: '3.4'
+
+  services:
+
+    nginx:
+      restart: always
+      build: ./nginx/
+      depends_on:
+        - ctfd
+      hostname: i-am-hax00r.com
+      volumes:
+        - ./docker-volumes/nginx/logs:/var/log
+      ports:
+        - 94.240.45.219:80:8000
+        - 94.240.45.219:443:8443
+      networks:
+        - default
+        - proxy
+
+    ctfd:
+      networks:
+        - proxy
+        # TODO: It shouldn't work with these commented out.
+        # - ctfd-db
+        # - ctfd-cache
+
+  networks:
+    proxy:
+      internal: true
+
+
+host: 94.240.45.219
