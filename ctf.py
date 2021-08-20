@@ -24,13 +24,13 @@ except ImportError:
 source_dir = Path(__file__).resolve().parent
 
 
-def read_yaml(filename):
+def read_yml(filename):
     import yaml
 
     with open(filename, 'r') as f:
         return yaml.safe_load(f)
 
-def write_yaml(obj, filename):
+def write_yml(obj, filename):
     import yaml
 
     with open(filename, 'w') as f:
@@ -44,15 +44,15 @@ def get_config(*, local=True):
     else:
         filename = source_dir / 'config.prod.yml'
 
-    return read_yaml(filename)
+    return read_yml(filename)
 
 @functools.lru_cache(maxsize=None)
 def get_tasks_config():
-    return read_yaml(source_dir / 'tasks/tasks.yml')
+    return read_yml(source_dir / 'tasks/tasks.yml')
 
 @functools.lru_cache(maxsize=None)
 def get_task_config_from_name(name):
-    return read_yaml(source_dir / 'tasks' / name / 'task.yml')
+    return read_yml(source_dir / 'tasks' / name / 'task.yml')
 
 
 def ensure_ctfd_submodule():
@@ -172,7 +172,7 @@ def create_compose_yml(filename, *, local=True):
         name = path.name
         services[name] = make_service_from_task_dir(path, local=local)
 
-    write_yaml(compose, filename)
+    write_yml(compose, filename)
 
 def ensure_compose_yml(*, local=True):
     yml = compose_yml_filename(local=local)
@@ -193,12 +193,33 @@ def docker_compose():
     return DockerCompose(file=file, project_name='ctf')
 
 
+def open_port(port):
+    from subprocess import check_call
+
+    check_call([
+        'iptables',
+        '-A', 'public',
+        '--protocol', 'tcp',
+        '--dport', str(port),
+        '--jump', 'ACCEPT',
+    ])
+
 def _services_up_common(services):
     docker_compose().up(
         detach=True,
         build=True,
         always_recreate_deps=True,
     ).call(*services)
+
+    if production:
+        def open_ports_for_service(name, port_list):
+            if services == [] or name in services:
+                for port in port_list:
+                    open_port(port)
+        config = get_tasks_config()
+        for name, port_list in config['ports'].items():
+            open_ports_for_service(name, port_list)
+        open_ports_for_service('nginx', [80, 443])
 
 def services_up(services, **kwargs):
     assert len(services) > 0, services
