@@ -24,6 +24,17 @@ except ImportError:
 source_dir = Path(__file__).resolve().parent
 
 
+def oxford_comman_join(l):
+    assert len(l) > 0, l
+
+    if len(l) == 1:
+        return l[0]
+    elif len(l) == 2:
+        return ' and '.join(l)
+    else:
+        return ', '.join(l[:-1]) + ', and ' + l[-1]
+
+
 def read_yml(filename):
     import yaml
 
@@ -104,6 +115,11 @@ def service_relocate_paths(service, base_dir):
 
 def make_service_from_task_dir(path, *, local=True):
     name = path.name
+
+    config = get_task_config_from_name(name)
+    if 'compose' not in config:
+        return None
+
     compose = get_task_config_from_name(name)['compose']
     task_ports = get_tasks_config()['ports'][name]
     ports = compose['ports']
@@ -170,7 +186,9 @@ def create_compose_yml(filename, *, local=True):
         if not (path / 'task.yml').exists():
             continue
         name = path.name
-        services[name] = make_service_from_task_dir(path, local=local)
+        service = make_service_from_task_dir(path, local=local)
+        if service is not None:
+            services[name] = service
 
     write_yml(compose, filename)
 
@@ -221,8 +239,27 @@ def _services_up_common(services):
             open_ports_for_service(name, port_list)
         open_ports_for_service('nginx', [80, 443])
 
+def get_dependant_services():
+    if production:
+        return ['ctfd', 'ctfd-db', 'ctfd-cache']
+    else:
+        return ['ctfd-db', 'ctfd-cache']
+
+def check_dependant_services(services, *, operation):
+    dependant_services = sorted(set(get_dependant_services()) & set(services))
+    if len(dependant_services) > 0:
+        servs = oxford_comman_join(dependant_services)
+        click.confirm(
+            f'Are you sure you want to {operation} {servs}?',
+            default=False,
+            abort=True,
+            err=True,
+        )
+
 def services_up(services, **kwargs):
     assert len(services) > 0, services
+
+    check_dependant_services(services, operation='up')
 
     if 'ctfd' in services or 'nginx' in services:
         ensure_ctfd_submodule()
@@ -242,7 +279,12 @@ def services_up_ctfd_and_tasks(**kwargs):
     ensure_ctfd_submodule()
     ensure_nsjail_image()
 
-    _services_up_common(get_tasks_config()['ctfd'], **kwargs)
+    services = get_tasks_config()['ctfd']
+    if production:
+        services += ['nginx']
+    else:
+        services += ['ctfd']
+    _services_up_common(services, **kwargs)
 
 
 def _services_stop_common(services):
@@ -251,7 +293,16 @@ def _services_stop_common(services):
 def services_stop(services, **kwargs):
     assert len(services) > 0, services
 
-    _services_stop_common(service, **kwargs)
+    check_dependant_services(services, operation='stop')
+
+    services = list(services)
+    if 'nginx' in services:
+        services.append('ctfd')
+    if 'ctfd' in services:
+        services.append('ctfd-db')
+        services.append('ctfd-cache')
+
+    _services_stop_common(services, **kwargs)
 
 def services_stop_all(**kwargs):
     _services_stop_common([], **kwargs)
