@@ -1,0 +1,7 @@
+First url decode and base64 decode value of data from link provided.
+This gives cipher text and key.
+
+Then:
+1. Use https://codemoji.miaotony.xyz/cracker/ or
+2. Find mirror of codemoji on the internet (or on web archive) and encrypt digits + lowercase alphabet + uppercase alphabet + underscore to get 1 to 1 correspondence of characters to emojis. Having that figure out the flag
+3. Same as 2, but use CryptoLib.decrypt() from sites javascript (before that be sure to call CryptoLib.generateEmojiSubsetFrom("😳"), as some type of interactions with the website won't do that :<, site calls this function only after user chooses the key AND starts typing plain text which is completely non obvious :<)
