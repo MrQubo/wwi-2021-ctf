@@ -3,7 +3,7 @@ tags: pwn, python
 desc: I've added sanitization to my calculator, now it's safe, right?
 author: MrQubo
 
-flag: WWI{l4Zy-S4n1tiZaT10n}
+flag: wwictf{l4Zy-S4n1tiZaT10n}
 
 compose:
   ports:
