@@ -69,12 +69,12 @@ def get_task_config_from_name(name):
 def ensure_ctfd_submodule():
     from subprocess import check_call
 
-    check_call(['git', 'submodule', 'update', 'CTFd/'], cwd=source_dir)
+    check_call(['git', 'submodule', 'update', '--init', 'CTFd/'], cwd=source_dir)
 
 def ensure_nsjail_submodule():
     from subprocess import check_call
 
-    check_call(['git', 'submodule', 'update', 'nsjail/'], cwd=source_dir)
+    check_call(['git', 'submodule', 'update', '--init', 'nsjail/'], cwd=source_dir)
 
 def ensure_nsjail_image():
     ensure_nsjail_submodule()
