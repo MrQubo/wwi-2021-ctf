@@ -1,12 +1,12 @@
-FROM ctf_nsjail AS runner
+FROM	ctf_nsjail AS runner
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN	apt-get update && apt-get install -y --no-install-recommends \
 	python3 \
 	&& rm -r /var/lib/apt/lists/*
 
-COPY nsjail.sh /opt/
-COPY main.py /app/
-COPY flag.txt /flag
+COPY	nsjail.sh /opt/
+COPY	main.py /app/
+COPY	flag.txt /flag
 
 RUN \
 	addgroup --gid 1000 app &&\
@@ -16,4 +16,4 @@ RUN \
 	chmod 0555 /app/main.py &&\
 	:
 
-CMD ["/opt/nsjail.sh", "/app/main.py"]
+CMD	["/opt/nsjail.sh", "/app/main.py"]

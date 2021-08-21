@@ -3,7 +3,6 @@
 set -o errexit -o pipefail -o nounset
 
 
-
 declare -a args=(
 	-Ml --port 8000
 	--user app --group app
