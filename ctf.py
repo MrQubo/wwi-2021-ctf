@@ -287,6 +287,7 @@ def make_task_public(task):
     ar = tarfile.open(output_archive, 'x:gz')
     empty = True
     def ar_add_dir(path):
+        nonlocal empty
         for file in path.iterdir():
             empty = False
             ar.add(file, f'{task}/{file.name}', filter=tar_filter)
