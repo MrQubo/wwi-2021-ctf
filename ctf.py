@@ -277,7 +277,7 @@ def make_task_public(task):
 
     task_dir = get_task_dir(task)
     public_dir = task_dir / 'public'
-    output_archive = task_dir / '.generated/public.tar.gz'
+    output_archive = task_dir / f'.generated/{task}.tar.gz'
     dockerfile = task_dir / 'Dockerfile'
 
     if output_archive.exists():
