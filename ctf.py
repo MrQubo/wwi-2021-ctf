@@ -502,6 +502,26 @@ def ps():
 
 @cli.command()
 def prune():
+    if production:
+        click.confirm(
+            'Are you sure you want to prune production?',
+            default=False,
+            abort=True,
+            err=True,
+        )
+        click.confirm(
+            'Did you made backup?',
+            default=False,
+            abort=True,
+            err=True,
+        )
+        click.confirm(
+            'Are you *absolutely* sure you want to prune production?',
+            default=False,
+            abort=True,
+            err=True,
+        )
+
     docker_compose().down(
         remove_orphans=True,
         volumes=True,
