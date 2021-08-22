@@ -2,7 +2,6 @@
 # Python: >=3.7, <4.0
 
 from copy import deepcopy
-import fcntl
 import functools
 import logging
 import os
@@ -32,6 +31,8 @@ def ensure_path_parents(path):
 # https://github.com/pycontribs/tendo/blob/master/tendo/singleton.py
 class SingleInstance:
     def __init__(self):
+        import fcntl
+
         self.initialized = False
         self.lockfile = source_dir / '.generated' / 'ctf.lock'
 
@@ -53,18 +54,22 @@ class SingleInstance:
             )
             self.fp.close()
 
+        self.lockf = fcntl.lockf
+        self.LOCK_UN = fcntl.LOCK_UN
+
     def __del__(self):
         try:
             if not self.initialized:
                 return
 
-            fcntl.lockf(self.fp, fcntl.LOCK_UN)
+            self.lockf(self.fp, self.LOCK_UN)
             try:
                 self.lockfile.unlink()
             except FileNotFoundError:
                 pass
         except Exception as e:
             print('Error:', e)
+            raise
 
 def oxford_comma_join(l):
     assert len(l) > 0, l
