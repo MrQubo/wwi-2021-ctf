@@ -21,9 +21,8 @@ compose:
     ctfd:
       networks:
         - proxy
-        # TODO: It shouldn't work with these commented out.
-        # - ctfd-db
-        # - ctfd-cache
+        - ctfd-db
+        - ctfd-cache
 
   networks:
     proxy:
