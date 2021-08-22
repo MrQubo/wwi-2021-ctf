@@ -21,7 +21,7 @@ else
 	args+=(
 		# These currently don't work with cgroups v2.
 		--cgroup_cpu_ms_per_sec 20000
-		--cgroup_mem_max "$((4 * 1024 * 1024))"
+		--cgroup_mem_max "$((8 * 1024 * 1024))"
 		--cgroup_pids_max 4
 	)
 	mkdir /sys/fs/cgroup/{cpu,memory,pids,net_cls}/NSJAIL
