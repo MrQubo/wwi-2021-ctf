@@ -97,11 +97,11 @@ def write_yml(obj, filename):
 
 
 @functools.lru_cache(maxsize=None)
-def get_config(*, local=True):
-    if local:
-        filename = source_dir / 'config.yml'
-    else:
+def get_config():
+    if production:
         filename = source_dir / 'config.prod.yml'
+    else:
+        filename = source_dir / 'config.yml'
 
     return read_yml(filename)
 
@@ -174,7 +174,7 @@ def service_relocate_paths(service, base_dir):
     service_relocate_build_path(service, base_dir)
     service_relocate_volumes_path(service, base_dir)
 
-def make_service_from_task_dir(path, *, local=True):
+def make_service_from_task_dir(path):
     task = path.name
 
     config = get_task_config_from_name(task)
@@ -185,7 +185,7 @@ def make_service_from_task_dir(path, *, local=True):
     task_ports = get_tasks_config()['ports'][task]
     ports = compose['ports']
     service = deepcopy(compose['service'])
-    host = get_config(local=local)['host']
+    host = get_config()['host']
 
     assert len(task_ports) == len(ports)
     ports = [
@@ -230,14 +230,11 @@ def ensure_docker_is_running():
 
     check_call(['systemctl', 'start', 'docker'])
 
-def compose_yml_filename(*, local=True):
-    if local:
-        return source_dir / '.generated/docker-compose.local.yml'
-    else:
-        return source_dir / '.generated/docker-compose.prod.yml'
+def compose_yml_filename():
+    return source_dir / '.generated/docker-compose.yml'
 
-def create_compose_yml(filename, *, local=True):
-    compose = deepcopy(get_config(local=local)['compose'])
+def create_compose_yml(filename):
+    compose = deepcopy(get_config()['compose'])
     services = compose['services']
 
     for service in services.values():
@@ -247,26 +244,23 @@ def create_compose_yml(filename, *, local=True):
         if not is_task_dir(path):
             continue
         name = path.name
-        service = make_service_from_task_dir(path, local=local)
+        service = make_service_from_task_dir(path)
         if service is not None:
             services[name] = service
 
     write_yml(compose, filename)
 
-def ensure_compose_yml(*, local=True):
-    yml = compose_yml_filename(local=local)
+def ensure_compose_yml():
+    yml = compose_yml_filename()
     ensure_path_parents(yml)
-    create_compose_yml(yml, local=local)
+    create_compose_yml(yml)
 
 @functools.lru_cache(maxsize=None)
 def docker_compose():
     from docker_composer import DockerCompose
 
-    ensure_compose_yml(local=True)
-    file = [str(compose_yml_filename(local=True))]
-    if production:
-        ensure_compose_yml(local=False)
-        file += [str(compose_yml_filename(local=False))]
+    ensure_compose_yml()
+    file = [str(compose_yml_filename())]
 
     ensure_docker_is_running()
     return DockerCompose(file=file, project_name='ctf')
