@@ -20,6 +20,8 @@ try:
 except ImportError:
     pass
 
+os.environ['DOCKER_BUILDKIT'] = '1'
+os.environ['COMPOSE_DOCKER_CLI_BUILD'] = '1'
 
 source_dir = Path(__file__).resolve().parent
 
