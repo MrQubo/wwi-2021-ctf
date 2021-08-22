@@ -289,7 +289,7 @@ def make_task_public(task):
         nonlocal empty
         for file in path.iterdir():
             empty = False
-            ar.add(file, f'{task}/{file.name}', filter=tar_filter)
+            ar.add(file.resolve(), f'{task}/{file.name}', filter=tar_filter)
     if public_dir.exists():
         ar_add_dir(public_dir)
     if dockerfile.exists() and dockerfile_has_public_target(dockerfile.read_text()):
