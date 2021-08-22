@@ -11,15 +11,6 @@ import sys
 import click
 
 
-loglevel = os.environ.get('CTF_LOGLEVEL', 'WARNING')
-logging.basicConfig(level=loglevel)
-try:
-    from loguru import logger
-    logger.remove(0)
-    logger.add(sys.stderr, level=loglevel)
-except ImportError:
-    pass
-
 os.environ['DOCKER_BUILDKIT'] = '1'
 os.environ['COMPOSE_DOCKER_CLI_BUILD'] = '1'
 
@@ -555,4 +546,14 @@ def cli_docker_compose(*, args):
 
 if __name__ == '__main__':
     single_instance = SingleInstance()
+
+    loglevel = os.environ.get('CTF_LOGLEVEL', 'WARNING')
+    logging.basicConfig(level=loglevel)
+    try:
+        from loguru import logger
+        logger.remove(0)
+        logger.add(sys.stderr, level=loglevel)
+    except ImportError:
+        pass
+
     cli()
