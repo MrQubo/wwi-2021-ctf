@@ -532,5 +532,5 @@ def cli_docker_compose(*, args):
 
 
 if __name__ == '__main__':
-    SingleInstance()
+    single_instance = SingleInstance()
     cli()
