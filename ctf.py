@@ -36,6 +36,7 @@ class SingleInstance:
         self.initialized = False
         self.lockfile = source_dir / '.generated' / 'ctf.lock'
 
+        ensure_path_parents(self.lockfile)
         self.fp = self.lockfile.open('w')
         self.fp.flush()
 
