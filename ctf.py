@@ -280,7 +280,7 @@ def make_task_public(task):
     dockerfile = task_dir / 'Dockerfile'
 
     if output_archive.exists():
-        output_archive.rename(output_archive.with_name('public.tar.gz.backup'))
+        output_archive.rename(output_archive.with_name(f'{task}.tar.gz.backup'))
 
     ensure_path_parents(output_archive)
     ar = tarfile.open(output_archive, 'x:gz')
