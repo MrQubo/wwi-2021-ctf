@@ -1,6 +1,6 @@
 [submodule "nsjail"]
 	path = nsjail
-	url = git@github.com:google/nsjail.git
+	url = https://github.com/google/nsjail.git
 [submodule "CTFd"]
 	path = CTFd
         url = git@github.com:MrQubo/wwi-2021-ctf-ctfd.git
