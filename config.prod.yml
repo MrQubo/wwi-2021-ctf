@@ -12,13 +12,27 @@ compose:
       volumes:
         - ./docker-volumes/nginx/logs:/var/log
       ports:
-        - 94.240.45.219:80:8000
-        - 94.240.45.219:443:8443
+        - 0.0.0.0:80:8000
+        - 0.0.0.0:443:8443
       networks:
         - default
         - proxy
 
+    ctfd-db:
+      volumes:
+        - ./docker-volumes/ctfd-db/logs:/var/log
+        - ./docker-volumes/ctfd-db/mysql:/var/lib/mysql
+
+    ctfd-cache:
+      volumes:
+        - ./docker-volumes/ctfd-cache/logs:/var/log
+        - ./docker-volumes/ctfd-cache/data:/data
+
     ctfd:
+      volumes:
+        - ./CTFd:/opt/CTFd:ro
+        - ./docker-volumes/ctfd/logs:/var/log
+        - ./docker-volumes/ctfd/uploads:/var/uploads
       networks:
         - proxy
         - ctfd-db
@@ -29,4 +43,4 @@ compose:
       internal: true
 
 
-host: 94.240.45.219
+host: 0.0.0.0
