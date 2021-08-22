@@ -1,1 +1,1 @@
-../task/greetings.c
+../greetings.c

@@ -1,1 +1,11 @@
 flag: wwictf{Aaaarrrrgggghhhh!Shiver_me_timbers!_60d9383f27bd0bd5ded26a7db1e24d28}
+
+compose:
+  ports:
+    - 8000
+  service:
+    privileged: true  # nsjail
+    restart: always
+    build: ./
+    networks:
+      - default

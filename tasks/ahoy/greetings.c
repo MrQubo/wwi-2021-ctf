@@ -1,8 +1,8 @@
-#include <stdlib.h>
-#include <unistd.h>
-#include <stdio.h>
-#include <string.h>
 #include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 char lang[100];
 char greeting[100];
@@ -13,6 +13,8 @@ typedef struct choices_t {
 } choices_t;
 
 int main() {
+    setbuf(stdout, NULL);
+
     choices_t choices;
 
     int french = open("1.txt", O_RDONLY);
