@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Python: >=3.8, <4.0
+# Python: >=3.7, <4.0
 
 from copy import deepcopy
 import fcntl
@@ -54,11 +54,17 @@ class SingleInstance:
             self.fp.close()
 
     def __del__(self):
-        if not self.initialized:
-            return
+        try:
+            if not self.initialized:
+                return
 
-        fcntl.lockf(self.fp, fcntl.LOCK_UN)
-        self.lockfile.unlink(missing_ok=True)
+            fcntl.lockf(self.fp, fcntl.LOCK_UN)
+            try:
+                self.lockfile.unlink()
+            except FileNotFoundError:
+                pass
+        except Exception as e:
+            print('Error:', e)
 
 def oxford_comma_join(l):
     assert len(l) > 0, l
