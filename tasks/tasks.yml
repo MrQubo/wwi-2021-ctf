@@ -3,6 +3,7 @@ ctfd:
   - flag-math
   - flag-math-2
   - ahoy
+  - php_lfi
 
 ports:
   flag-math:
@@ -11,3 +12,5 @@ ports:
     - 1338
   flag-math-2:
     - 1339
+  php_lfi:
+    - 1340

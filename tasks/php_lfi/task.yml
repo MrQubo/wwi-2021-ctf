@@ -1,0 +1,16 @@
+title: PeHaPi
+tags: web, php
+desc: |-
+  Web challenges are hard, so I've made an easy one! Just click on "Flag".
+author: mimi89999
+
+flag: wwictf{H3r3-15-youR-FL4G_:)}
+
+compose:
+  ports:
+    - 80
+  service:
+    restart: always
+    build: ./
+    networks:
+      - default
