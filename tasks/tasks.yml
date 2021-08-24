@@ -1,6 +1,7 @@
 # Tasks present on ctfd.
 ctfd:
   - flag-math
+  - flag-math-2
   - ahoy
 
 ports:
@@ -8,3 +9,5 @@ ports:
     - 1337
   ahoy:
     - 1338
+  flag-math-2:
+    - 1339
