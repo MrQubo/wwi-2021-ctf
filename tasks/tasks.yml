@@ -1,8 +1,8 @@
 # Tasks present on ctfd.
 ctfd:
   - flag-math
-  - flag-math-2
   - ahoy
+  - flag-math-2
   - php_lfi
 
 ports:
@@ -14,3 +14,5 @@ ports:
     - 1339
   php_lfi:
     - 1340
+  flag-math-3:
+    - 1341

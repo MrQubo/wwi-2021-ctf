@@ -228,6 +228,8 @@ def compose_yml_filename():
 
 def create_compose_yml(filename):
     compose = deepcopy(get_config()['compose'])
+    if 'services' not in compose:
+        compose['services'] = {}
     services = compose['services']
 
     for service in services.values():

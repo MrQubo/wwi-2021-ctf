@@ -1,0 +1,16 @@
+title: Flag Math 3.0
+tags: pwn, python
+desc: Grrrrrrrrrrrrrrrr, you sneaky script kiddies, how about now?
+author: MrQubo
+
+flag: wwictf{g0-TO-sl33p-guYZ}
+
+compose:
+  ports:
+    - 8000
+  service:
+    privileged: true  # nsjail
+    restart: always
+    build: ./
+    networks:
+      - default
